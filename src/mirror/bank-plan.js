@@ -66,6 +66,9 @@ export function normalizeBankGoal(raw) {
         deadlineDays: deadlineType === 'days' ? Math.max(1, Math.round(Number(raw.deadlineDays) || 1)) : null,
         deadlineDate: deadlineType === 'date' ? (raw.deadlineDate || null) : null,
         floorMinutes: Math.max(0, Number(raw.floorMinutes) || DEFAULT_FLOOR_MINUTES),
+        // Parte do saldo mantida fora da meta (ex.: horas já combinadas para
+        // pagamento) — não some no "zerar"/"reduzir em", prazo nenhum a afeta.
+        reserveMinutes: Math.max(0, Number(raw.reserveMinutes) || 0),
         startBalance: raw.startBalance ?? null,
         createdAt: raw.createdAt || new Date().toISOString()
     };
@@ -202,16 +205,19 @@ export function buildBankPlan({
     if (balanceInfo.value === null) return { active: true, feasible: false, balanceInfo, noBalance: true };
 
     const balance = balanceInfo.value;
+    const reserve = goal.reserveMinutes || 0;
     // delta = quanto o banco precisa variar: < 0 sair mais cedo, > 0 ficar mais.
+    // reserve desloca o "zero" implícito de zero/amount — não tem prazo, só
+    // marca a parte do saldo que a meta não deve tocar.
     let delta;
     if (goal.mode === 'target') delta = (goal.targetMinutes ?? 0) - balance;
-    else if (goal.mode === 'amount') delta = -Math.sign(balance) * Math.min(goal.amountMinutes, Math.abs(balance));
-    else delta = -balance;
+    else if (goal.mode === 'amount') delta = -Math.sign(balance - reserve) * Math.min(goal.amountMinutes, Math.abs(balance - reserve));
+    else delta = reserve - balance;
     const targetReduction = Math.abs(delta);
     const targetBalance = balance + delta;
 
     if (targetReduction <= CONFIG.TOLERANCIA) {
-        return { active: true, completed: true, balanceInfo, remaining: 0, targetReduction: 0, targetBalance, holidayCredits };
+        return { active: true, completed: true, balanceInfo, remaining: 0, targetReduction: 0, targetBalance, reserveMinutes: reserve, holidayCredits };
     }
 
     const direction = delta < 0 ? 'early' : 'late';
@@ -258,6 +264,7 @@ export function buildBankPlan({
         achievableMinutes,
         shortfallMinutes: Math.max(0, targetReduction - achievableMinutes),
         feasible: achievableMinutes >= targetReduction,
+        reserveMinutes: reserve,
         days,
         holidayCredits
     };
@@ -356,6 +363,10 @@ function buildGoalFormHtml() {
             <span class="ahg-config-label">Piso mínimo por dia</span>
             <input type="text" id="ahg-bank-floor" class="ahg-bank-input ahg-bank-input-sm" placeholder="4:00" value="4:00">
         </div>
+        <div class="ahg-bank-form-row">
+            <span class="ahg-config-label" title="Horas já combinadas para pagamento — ficam fora da meta, sem prazo, complementando o resto">Manter no banco</span>
+            <input type="text" id="ahg-bank-reserve" class="ahg-bank-input ahg-bank-input-sm" placeholder="0:00">
+        </div>
         <button type="button" class="ahg-btn ahg-btn-sm" id="ahg-bank-goal-create">${icon('target', { size: 11 })} Criar meta</button>
     </div>`;
 }
@@ -378,9 +389,13 @@ function buildActivePlanHtml(bankPlan) {
         : '';
     const verbo = bankPlan.direction === 'early' ? 'sair mais cedo' : 'ficar a mais';
     const objetivo = `<div class="ahg-bank-hint">${icon('target', { size: 11 })} Objetivo: banco em <b>${renderMinutes(bankPlan.targetBalance)}</b> — ${verbo} ${renderMinutes(bankPlan.targetReduction)} no total</div>`;
+    const reserva = bankPlan.reserveMinutes > 0
+        ? `<div class="ahg-bank-hint">${icon('lock', { size: 11 })} Mantendo <b>${renderMinutes(bankPlan.reserveMinutes)}</b> à parte (já combinado p/ pagamento) — sem prazo</div>`
+        : '';
     return `
     <div class="ahg-bank-plan">
         ${objetivo}
+        ${reserva}
         ${shortfall}
         <div class="ahg-bank-days">${rows}</div>
         <button type="button" class="ahg-btn ahg-btn-sm ahg-btn-danger" id="ahg-bank-goal-cancel">Cancelar meta</button>

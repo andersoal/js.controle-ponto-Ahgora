@@ -1696,6 +1696,9 @@
       deadlineDays: deadlineType === "days" ? Math.max(1, Math.round(Number(raw.deadlineDays) || 1)) : null,
       deadlineDate: deadlineType === "date" ? raw.deadlineDate || null : null,
       floorMinutes: Math.max(0, Number(raw.floorMinutes) || DEFAULT_FLOOR_MINUTES),
+      // Parte do saldo mantida fora da meta (ex.: horas já combinadas para
+      // pagamento) — não some no "zerar"/"reduzir em", prazo nenhum a afeta.
+      reserveMinutes: Math.max(0, Number(raw.reserveMinutes) || 0),
       startBalance: raw.startBalance ?? null,
       createdAt: raw.createdAt || (/* @__PURE__ */ new Date()).toISOString()
     };
@@ -1789,14 +1792,15 @@
     if (!goal) return { active: false, balanceInfo, holidayCredits };
     if (balanceInfo.value === null) return { active: true, feasible: false, balanceInfo, noBalance: true };
     const balance = balanceInfo.value;
+    const reserve = goal.reserveMinutes || 0;
     let delta;
     if (goal.mode === "target") delta = (goal.targetMinutes ?? 0) - balance;
-    else if (goal.mode === "amount") delta = -Math.sign(balance) * Math.min(goal.amountMinutes, Math.abs(balance));
-    else delta = -balance;
+    else if (goal.mode === "amount") delta = -Math.sign(balance - reserve) * Math.min(goal.amountMinutes, Math.abs(balance - reserve));
+    else delta = reserve - balance;
     const targetReduction = Math.abs(delta);
     const targetBalance = balance + delta;
     if (targetReduction <= CONFIG.TOLERANCIA) {
-      return { active: true, completed: true, balanceInfo, remaining: 0, targetReduction: 0, targetBalance, holidayCredits };
+      return { active: true, completed: true, balanceInfo, remaining: 0, targetReduction: 0, targetBalance, reserveMinutes: reserve, holidayCredits };
     }
     const direction = delta < 0 ? "early" : "late";
     const window2 = businessDaysWindow(goal, dias, hoje);
@@ -1831,6 +1835,7 @@
       achievableMinutes,
       shortfallMinutes: Math.max(0, targetReduction - achievableMinutes),
       feasible: achievableMinutes >= targetReduction,
+      reserveMinutes: reserve,
       days,
       holidayCredits
     };
@@ -1916,6 +1921,10 @@
             <span class="ahg-config-label">Piso m\xEDnimo por dia</span>
             <input type="text" id="ahg-bank-floor" class="ahg-bank-input ahg-bank-input-sm" placeholder="4:00" value="4:00">
         </div>
+        <div class="ahg-bank-form-row">
+            <span class="ahg-config-label" title="Horas j\xE1 combinadas para pagamento \u2014 ficam fora da meta, sem prazo, complementando o resto">Manter no banco</span>
+            <input type="text" id="ahg-bank-reserve" class="ahg-bank-input ahg-bank-input-sm" placeholder="0:00">
+        </div>
         <button type="button" class="ahg-btn ahg-btn-sm" id="ahg-bank-goal-create">${icon("target", { size: 11 })} Criar meta</button>
     </div>`;
   }
@@ -1932,9 +1941,11 @@
     const shortfall = !bankPlan.feasible ? `<div class="ahg-bank-hint ahg-bank-hint--warn">${icon("triangle-alert", { size: 11 })} Dentro do prazo e do piso informados, chega a reduzir ${renderMinutes(bankPlan.achievableMinutes)} de ${renderMinutes(bankPlan.targetReduction)} \u2014 faltam ${renderMinutes(bankPlan.shortfallMinutes)}.</div>` : "";
     const verbo = bankPlan.direction === "early" ? "sair mais cedo" : "ficar a mais";
     const objetivo = `<div class="ahg-bank-hint">${icon("target", { size: 11 })} Objetivo: banco em <b>${renderMinutes(bankPlan.targetBalance)}</b> \u2014 ${verbo} ${renderMinutes(bankPlan.targetReduction)} no total</div>`;
+    const reserva = bankPlan.reserveMinutes > 0 ? `<div class="ahg-bank-hint">${icon("lock", { size: 11 })} Mantendo <b>${renderMinutes(bankPlan.reserveMinutes)}</b> \xE0 parte (j\xE1 combinado p/ pagamento) \u2014 sem prazo</div>` : "";
     return `
     <div class="ahg-bank-plan">
         ${objetivo}
+        ${reserva}
         ${shortfall}
         <div class="ahg-bank-days">${rows}</div>
         <button type="button" class="ahg-btn ahg-btn-sm ahg-btn-danger" id="ahg-bank-goal-cancel">Cancelar meta</button>
@@ -4995,6 +5006,7 @@
         const deadlineDays = Number(panel.querySelector("#ahg-bank-days")?.value) || 5;
         const deadlineDate = panel.querySelector("#ahg-bank-date")?.value || null;
         const floorMinutes = toMin(panel.querySelector("#ahg-bank-floor")?.value) ?? DEFAULT_FLOOR_MINUTES;
+        const reserveMinutes = toMin(panel.querySelector("#ahg-bank-reserve")?.value) ?? 0;
         if (mode === "amount" && (amountMinutes === null || amountMinutes <= 0)) {
           showLoggerToast("Informe quanto reduzir (ex.: 2:00)");
           return;
@@ -5008,7 +5020,7 @@
           return;
         }
         setBankGoal(
-          { mode, amountMinutes, targetMinutes, deadlineType, deadlineDays, deadlineDate, floorMinutes },
+          { mode, amountMinutes, targetMinutes, deadlineType, deadlineDays, deadlineDate, floorMinutes, reserveMinutes },
           bankPlan.balanceInfo?.value ?? resumo.bancoHoras ?? 0
         );
         renderMirrorPanel(resumo);

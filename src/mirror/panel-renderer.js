@@ -399,6 +399,7 @@ export function renderMirrorPanel(resumo) {
             const deadlineDays = Number(panel.querySelector('#ahg-bank-days')?.value) || 5;
             const deadlineDate = panel.querySelector('#ahg-bank-date')?.value || null;
             const floorMinutes = toMin(panel.querySelector('#ahg-bank-floor')?.value) ?? DEFAULT_FLOOR_MINUTES;
+            const reserveMinutes = toMin(panel.querySelector('#ahg-bank-reserve')?.value) ?? 0;
 
             if (mode === 'amount' && (amountMinutes === null || amountMinutes <= 0)) {
                 showLoggerToast('Informe quanto reduzir (ex.: 2:00)');
@@ -414,7 +415,7 @@ export function renderMirrorPanel(resumo) {
             }
 
             setBankGoal(
-                { mode, amountMinutes, targetMinutes, deadlineType, deadlineDays, deadlineDate, floorMinutes },
+                { mode, amountMinutes, targetMinutes, deadlineType, deadlineDays, deadlineDate, floorMinutes, reserveMinutes },
                 bankPlan.balanceInfo?.value ?? resumo.bancoHoras ?? 0
             );
             renderMirrorPanel(resumo);

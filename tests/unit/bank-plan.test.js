@@ -58,6 +58,12 @@ describe('BankPlan', () => {
             expect(normalizeBankGoal(null)).toBeNull();
         });
 
+        it('reserveMinutes default é 0 e nunca fica negativo', () => {
+            expect(normalizeBankGoal({}).reserveMinutes).toBe(0);
+            expect(normalizeBankGoal({ reserveMinutes: -50 }).reserveMinutes).toBe(0);
+            expect(normalizeBankGoal({ reserveMinutes: 90 }).reserveMinutes).toBe(90);
+        });
+
         it('preserva modo amount e prazo por data', () => {
             const goal = normalizeBankGoal({ mode: 'amount', amountMinutes: 120, deadlineType: 'date', deadlineDate: '2026-02-01', floorMinutes: 180 });
             expect(goal.mode).toBe('amount');
@@ -264,6 +270,30 @@ describe('BankPlan', () => {
             const plan = buildBankPlan({ officialBalance: 100, goal, dias, hoje: localDate(2026, 1, 5), planMinutes: 480 });
             expect(plan.targetReduction).toBe(100);
         });
+
+        it('reserveMinutes desloca o "zerar" — meta mira no valor reservado, não em 0', () => {
+            const goal = normalizeBankGoal({ mode: 'zero', deadlineType: 'days', deadlineDays: 2, floorMinutes: 240, reserveMinutes: 300 });
+            const dias = [dia(2026, 1, 5), dia(2026, 1, 6)];
+            const plan = buildBankPlan({ officialBalance: 420, goal, dias, hoje: localDate(2026, 1, 5), planMinutes: 480 });
+            expect(plan.targetBalance).toBe(300);
+            expect(plan.targetReduction).toBe(120);
+        });
+
+        it('reserveMinutes igual ao saldo conclui a meta sem reduzir nada (horas já combinadas ficam intactas)', () => {
+            const goal = normalizeBankGoal({ mode: 'zero', reserveMinutes: 300 });
+            const plan = buildBankPlan({ officialBalance: 300, goal });
+            expect(plan.completed).toBe(true);
+            expect(plan.targetBalance).toBe(300);
+        });
+
+        it('modo amount com reserva: reduz em direção à reserva, não a zero', () => {
+            const goal = normalizeBankGoal({ mode: 'amount', amountMinutes: 100, deadlineType: 'days', deadlineDays: 2, floorMinutes: 240, reserveMinutes: 200 });
+            const dias = [dia(2026, 1, 5), dia(2026, 1, 6)];
+            const plan = buildBankPlan({ officialBalance: 420, goal, dias, hoje: localDate(2026, 1, 5), planMinutes: 480 });
+            // saldo útil além da reserva é 220; reduz min(100, 220) = 100
+            expect(plan.targetReduction).toBe(100);
+            expect(plan.targetBalance).toBe(320);
+        });
     });
 
     describe('view', () => {
@@ -288,6 +318,13 @@ describe('BankPlan', () => {
             const dias = [dia({ dateKey: '2026-01-05', data: new Date('2026-01-05') })];
             const plan = buildBankPlan({ officialBalance: 300, goal, dias, hoje: new Date('2026-01-05'), planMinutes: 480 });
             expect(buildBankPlanHtml(plan)).toContain('ahg-bank-goal-cancel');
+        });
+
+        it('buildBankPlanHtml mostra a reserva mantida fora da meta, sem prazo', () => {
+            const goal = normalizeBankGoal({ mode: 'zero', deadlineType: 'days', deadlineDays: 1, reserveMinutes: 300 });
+            const dias = [dia(2026, 1, 5)];
+            const plan = buildBankPlan({ officialBalance: 420, goal, dias, hoje: localDate(2026, 1, 5), planMinutes: 480 });
+            expect(buildBankPlanHtml(plan)).toContain('Mantendo');
         });
 
         it('buildBankPlanHtml mostra mensagem de conclusão', () => {
