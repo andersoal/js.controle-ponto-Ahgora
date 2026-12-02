@@ -105,9 +105,18 @@ export function parseCalendarDayCell(dayEl, hoje = new Date(), solicitacoesByDay
         const [y, m, d] = dataAttr.split('-').map(Number);
         data = new Date(y, m - 1, d);
     } else {
-        // Fallback: tenta extrair do texto da célula (menos confiável)
+        // Fallback: tenta extrair do texto da célula (menos confiável).
+        // Dias do mês corrente (exceto hoje/fora-do-mês) renderizam o número
+        // fora do .v-calendar-weekly__day-label (que fica vazio) — sem o
+        // segundo seletor, texto vazio virava Number('') === 0 e a data
+        // colapsava para o dia 0 do mês (= último dia do mês anterior).
         const dayNumber = dayEl.querySelector('.v-btn__content, .v-calendar-weekly__day-label');
-        const dia = dayNumber ? Number(dayNumber.textContent.trim()) : NaN;
+        let diaText = dayNumber ? dayNumber.textContent.trim() : '';
+        if (!diaText) {
+            const innerNumber = dayEl.querySelector('.flex.d-flex.align-center.justify-center');
+            diaText = innerNumber ? innerNumber.textContent.trim() : '';
+        }
+        const dia = diaText ? Number(diaText) : NaN;
         if (isNaN(dia)) return null;
         data = new Date(hoje.getFullYear(), hoje.getMonth(), dia);
     }
@@ -161,6 +170,14 @@ export function extrairDados(hoje = new Date()) {
         const dia = parseCalendarDayCell(dayEl, hoje, solicitacoesByDay);
         if (dia) dias.push(dia);
     });
+
+    // Virada de mês: o calendário do Ahgora pode renderizar um frame transitório
+    // onde várias células ainda carregam o data-date do mês anterior. Datas
+    // duplicadas indicam DOM inconsistente — sinaliza "não pronto" (array vazio)
+    // para o retry do waitForMirrorCalendar tentar de novo no próximo tick.
+    const dateKeys = new Set(dias.map((d) => d.dateKey));
+    if (dateKeys.size !== dias.length) return [];
+
     return dias;
 }
 

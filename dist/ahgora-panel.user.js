@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Ahgora — Painel Inteligente Local
 // @namespace    https://github.com/andersoal
-// @version      3.1.1
+// @version      3.1.2
 // @description  Painel com totais no calendario, logger de batidas, overlay de jornada na novabatidaonline, alarmes configuraveis, tema adaptativo e diagnostico
 // @author       Jonathan Fiss, Anderson Guarnier
 
@@ -1603,7 +1603,12 @@
       data = new Date(y, m - 1, d);
     } else {
       const dayNumber = dayEl.querySelector(".v-btn__content, .v-calendar-weekly__day-label");
-      const dia = dayNumber ? Number(dayNumber.textContent.trim()) : NaN;
+      let diaText = dayNumber ? dayNumber.textContent.trim() : "";
+      if (!diaText) {
+        const innerNumber = dayEl.querySelector(".flex.d-flex.align-center.justify-center");
+        diaText = innerNumber ? innerNumber.textContent.trim() : "";
+      }
+      const dia = diaText ? Number(diaText) : NaN;
       if (isNaN(dia)) return null;
       data = new Date(hoje.getFullYear(), hoje.getMonth(), dia);
     }
@@ -1650,6 +1655,8 @@
       const dia = parseCalendarDayCell(dayEl, hoje, solicitacoesByDay);
       if (dia) dias.push(dia);
     });
+    const dateKeys = new Set(dias.map((d) => d.dateKey));
+    if (dateKeys.size !== dias.length) return [];
     return dias;
   }
   function extrairBancoHoras() {
