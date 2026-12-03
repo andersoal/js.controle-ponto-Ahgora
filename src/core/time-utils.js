@@ -50,13 +50,14 @@ export function formatDayMonth(date) {
     return `${pad2(date.getDate())}/${pad2(date.getMonth() + 1)}`;
 }
 
+function startOfWeek(d) {
+    const date = new Date(d);
+    const day = date.getDay();
+    const diff = date.getDate() - day + (day === 0 ? -6 : 1);
+    return new Date(date.setDate(diff));
+}
+
 export function sameWeek(a, b) {
-    const startOfWeek = (d) => {
-        const date = new Date(d);
-        const day = date.getDay();
-        const diff = date.getDate() - day + (day === 0 ? -6 : 1);
-        return new Date(date.setDate(diff));
-    };
     const wa = startOfWeek(a);
     const wb = startOfWeek(b);
     return (
@@ -64,6 +65,14 @@ export function sameWeek(a, b) {
         wa.getMonth() === wb.getMonth() &&
         wa.getDate() === wb.getDate()
     );
+}
+
+/** A semana ISO (seg-dom) de `date` começa ou termina num mês diferente? Explica "Saldo semana" ≠ "Saldo mês". */
+export function weekCrossesMonth(date = new Date()) {
+    const start = startOfWeek(date);
+    const end = new Date(start);
+    end.setDate(start.getDate() + 6);
+    return start.getMonth() !== date.getMonth() || end.getMonth() !== date.getMonth();
 }
 
 export function getWeekNumber(date) {

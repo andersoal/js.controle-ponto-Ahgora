@@ -9,6 +9,7 @@ import {
     fmtCountdown,
     escapeHtml,
     sameWeek,
+    weekCrossesMonth,
     getWeekNumber
 } from '../../src/core/time-utils.js';
 
@@ -129,6 +130,16 @@ describe('TimeUtils', () => {
             const sunday = new Date(2026, 6, 5); // domingo
             const monday = new Date(2026, 6, 6); // segunda
             expect(sameWeek(sunday, monday)).toBe(false);
+        });
+    });
+
+    describe('weekCrossesMonth', () => {
+        it('semana inteira dentro do mesmo mês é false', () => {
+            expect(weekCrossesMonth(new Date(2026, 6, 6))).toBe(false); // seg 06/jul, semana 06-12/jul
+        });
+
+        it('semana que termina no mês seguinte é true', () => {
+            expect(weekCrossesMonth(new Date(2026, 6, 31))).toBe(true); // sex 31/jul, semana 27/jul-02/ago
         });
     });
 

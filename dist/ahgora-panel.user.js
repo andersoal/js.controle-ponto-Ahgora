@@ -327,16 +327,22 @@
     const d = new Date(date);
     return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
   }
+  function startOfWeek(d) {
+    const date = new Date(d);
+    const day = date.getDay();
+    const diff = date.getDate() - day + (day === 0 ? -6 : 1);
+    return new Date(date.setDate(diff));
+  }
   function sameWeek(a, b) {
-    const startOfWeek = (d) => {
-      const date = new Date(d);
-      const day = date.getDay();
-      const diff = date.getDate() - day + (day === 0 ? -6 : 1);
-      return new Date(date.setDate(diff));
-    };
     const wa = startOfWeek(a);
     const wb = startOfWeek(b);
     return wa.getFullYear() === wb.getFullYear() && wa.getMonth() === wb.getMonth() && wa.getDate() === wb.getDate();
+  }
+  function weekCrossesMonth(date = /* @__PURE__ */ new Date()) {
+    const start = startOfWeek(date);
+    const end = new Date(start);
+    end.setDate(start.getDate() + 6);
+    return start.getMonth() !== date.getMonth() || end.getMonth() !== date.getMonth();
   }
   function getWeekNumber(date) {
     const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
@@ -5400,6 +5406,9 @@
       dayBalance: liveDayBalance.saldo,
       weekBalance: liveWeekBalance,
       monthBalance: liveMonthBalance,
+      // Semana ISO às vezes pega dia(s) de outro mês — por isso "Saldo
+      // semana" e "Saldo mês" podem não bater, sem ser bug (fato do calendário).
+      weekCrossesMonth: weekCrossesMonth(),
       // Banco total muda devagar: o último publicado vale mesmo de outro dia.
       // bankBalancePreview soma o saldo ao vivo de hoje por cima do oficial
       // (que só reflete o trabalho de hoje depois, no fechamento do dia).
@@ -5671,7 +5680,7 @@
     html += `<hr class="a-div"><div class="a-sec">Saldos</div>
         <div class="a-row infos"><span class="a-lbl">Trabalhado</span><span class="a-val neu">${renderMinutes(state.workedToday || 0)}</span></div>
         <div class="a-row infos"><span class="a-lbl">Saldo dia</span><span class="a-val ${(state.dayBalance || 0) >= 0 ? "pos" : "neg"}">${renderMinutes(state.dayBalance || 0)}</span></div>
-        <div class="a-row infos"><span class="a-lbl">Saldo semana</span><span class="a-val ${(state.weekBalance || 0) >= 0 ? "pos" : "neg"}">${renderMinutes(state.weekBalance || 0)}</span></div>
+        <div class="a-row infos"${state.weekCrossesMonth ? ` title="Semana cruza a virada do m\xEAs \u2014 ela pode somar um dia que 'Saldo m\xEAs' n\xE3o conta, por isso os dois podem n\xE3o bater"` : ""}><span class="a-lbl">Saldo semana</span><span class="a-val ${(state.weekBalance || 0) >= 0 ? "pos" : "neg"}">${renderMinutes(state.weekBalance || 0)}${state.weekCrossesMonth ? '<small class="a-cap">semana cruza o m\xEAs</small>' : ""}</span></div>
         <div class="a-row infos"><span class="a-lbl">Saldo m\xEAs</span><span class="a-val ${(state.monthBalance || 0) >= 0 ? "pos" : "neg"}">${renderMinutes(state.monthBalance || 0)}</span></div>`;
     if (state.bankBalance !== null && state.bankBalance !== void 0) {
       const bankHint = state.bankSource === "manual" ? "informado + acumulado" : "oficial Ahgora";

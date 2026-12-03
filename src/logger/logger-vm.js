@@ -5,7 +5,7 @@
  */
 
 import { STORAGE_KEYS, gmGetJson, gmGetJsonCrossOrigin, gmSetJson } from '../core/storage-adapter.js';
-import { nowMin } from '../core/time-utils.js';
+import { nowMin, weekCrossesMonth } from '../core/time-utils.js';
 import { computeDayBalance, dayBalanceOptions } from '../mirror/calculator.js';
 import { buildMonthHistory, getMirrorDays } from './month-history.js';
 import { getAlarmConfig } from './alarm-engine.js';
@@ -93,6 +93,9 @@ export function getLoggerVm() {
         dayBalance: liveDayBalance.saldo,
         weekBalance: liveWeekBalance,
         monthBalance: liveMonthBalance,
+        // Semana ISO às vezes pega dia(s) de outro mês — por isso "Saldo
+        // semana" e "Saldo mês" podem não bater, sem ser bug (fato do calendário).
+        weekCrossesMonth: weekCrossesMonth(),
         // Banco total muda devagar: o último publicado vale mesmo de outro dia.
         // bankBalancePreview soma o saldo ao vivo de hoje por cima do oficial
         // (que só reflete o trabalho de hoje depois, no fechamento do dia).

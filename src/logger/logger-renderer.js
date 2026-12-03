@@ -196,7 +196,7 @@ export function buildLoggerHtml(vm, view = {}) {
     html += `<hr class="a-div"><div class="a-sec">Saldos</div>
         <div class="a-row infos"><span class="a-lbl">Trabalhado</span><span class="a-val neu">${renderMinutes(state.workedToday || 0)}</span></div>
         <div class="a-row infos"><span class="a-lbl">Saldo dia</span><span class="a-val ${(state.dayBalance || 0) >= 0 ? 'pos' : 'neg'}">${renderMinutes(state.dayBalance || 0)}</span></div>
-        <div class="a-row infos"><span class="a-lbl">Saldo semana</span><span class="a-val ${(state.weekBalance || 0) >= 0 ? 'pos' : 'neg'}">${renderMinutes(state.weekBalance || 0)}</span></div>
+        <div class="a-row infos"${state.weekCrossesMonth ? ' title="Semana cruza a virada do mês — ela pode somar um dia que \'Saldo mês\' não conta, por isso os dois podem não bater"' : ''}><span class="a-lbl">Saldo semana</span><span class="a-val ${(state.weekBalance || 0) >= 0 ? 'pos' : 'neg'}">${renderMinutes(state.weekBalance || 0)}${state.weekCrossesMonth ? '<small class="a-cap">semana cruza o mês</small>' : ''}</span></div>
         <div class="a-row infos"><span class="a-lbl">Saldo mês</span><span class="a-val ${(state.monthBalance || 0) >= 0 ? 'pos' : 'neg'}">${renderMinutes(state.monthBalance || 0)}</span></div>`;
     if (state.bankBalance !== null && state.bankBalance !== undefined) {
         const bankHint = state.bankSource === 'manual' ? 'informado + acumulado' : 'oficial Ahgora';

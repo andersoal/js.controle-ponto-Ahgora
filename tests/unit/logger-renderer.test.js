@@ -262,6 +262,17 @@ describe('LoggerRenderer', () => {
         expect(html).not.toContain('previsto hoje');
     });
 
+    it('Saldo semana ganha aviso quando a semana cruza a virada do mês', () => {
+        const html = buildLoggerHtml(makeVm({ weekCrossesMonth: true }));
+        expect(html).toContain('semana cruza o mês');
+        expect(html).toContain('cruza a virada do mês');
+    });
+
+    it('sem cruzar o mês, Saldo semana não leva aviso', () => {
+        const html = buildLoggerHtml(makeVm({ weekCrossesMonth: false }));
+        expect(html).not.toContain('semana cruza o mês');
+    });
+
     it('Modo Zen enxuga o painel: sem Hoje, Histórico e Alarme', () => {
         global.localStorage.setItem('@ahgora-panel/config', JSON.stringify({ modoZen: true }));
         renderLoggerContainer(makeVm());

@@ -99,6 +99,21 @@ describe('getLoggerVm (caracterização)', () => {
         expect(vm.bankBalancePreview).toBe(4700); // 5000 + (-300)
     });
 
+    it('weekCrossesMonth sinaliza quando a semana corrente cruza a virada do mês', () => {
+        vi.useFakeTimers();
+        try {
+            vi.setSystemTime(new Date(2026, 6, 31)); // sex 31/jul, semana 27/jul-02/ago
+            seedTruth({ ...STALE_TRUTH, todayKey: formatDateKey(new Date()) });
+            expect(getLoggerVm().weekCrossesMonth).toBe(true);
+
+            vi.setSystemTime(new Date(2026, 6, 6)); // seg 06/jul, semana inteira em julho
+            seedTruth({ ...STALE_TRUTH, todayKey: formatDateKey(new Date()) });
+            expect(getLoggerVm().weekCrossesMonth).toBe(false);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     it('sem saldo oficial, não há prévia de banco total', () => {
         seedTruth({ ...STALE_TRUTH, todayKey: formatDateKey(new Date()) });
         const vm = getLoggerVm();
