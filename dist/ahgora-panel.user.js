@@ -139,7 +139,7 @@
 
   // src/core/config.js
   var CONFIG = Object.freeze({
-    VERSAO: "3.1.1",
+    VERSAO: '3.1.2',
     BUILD_DATE: "2026-07-14",
     // Constantes de tempo
     MINUTES_PER_HOUR: 60,

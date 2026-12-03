@@ -19,6 +19,11 @@ async function main() {
     mkdirSync(outDir, { recursive: true });
 
     const meta = readFileSync(metaFile, 'utf-8');
+    const version = meta.match(/@version\s+(\S+)/)?.[1];
+    if (!version) {
+        console.error('Não encontrei @version em src/meta.js');
+        process.exit(1);
+    }
 
     const result = await build({
         entryPoints: [join(rootDir, 'src', 'main.js')],
@@ -43,7 +48,15 @@ async function main() {
         console.warn('Build warnings:', result.warnings);
     }
 
-    const bundleText = result.outputFiles[0].text;
+    // CONFIG.VERSAO (exibida no topo dos widgets) é mantida à mão em
+    // src/core/config.js e historicamente ficava dessincronizada do
+    // @version do meta.js — o build força a sincronia aqui.
+    let bundleText = result.outputFiles[0].text;
+    if (!/VERSAO:\s*(['"])[^'"]*\1/.test(bundleText)) {
+        console.error('Não achei CONFIG.VERSAO no bundle para sincronizar com @version');
+        process.exit(1);
+    }
+    bundleText = bundleText.replace(/VERSAO:\s*(['"])[^'"]*\1/, `VERSAO: '${version}'`);
     writeFileSync(outFile, bundleText, 'utf-8');
 
     const lines = bundleText.split('\n').length;

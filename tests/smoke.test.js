@@ -8,7 +8,13 @@ const userScript = fs.readFileSync(SCRIPT_PATH, 'utf8');
 
 const MIRROR_URL = 'https://mirror.app.ahgora.com.br/';
 const BATIDA_URL = 'https://app.ahgora.com.br/novabatidaonline';
-const EXPECTED_VERSION = '3.1.1';
+// Lida do próprio bundle (CONFIG.VERSAO), não de um literal fixo aqui — o
+// build já garante que bate com @version do meta.js, então este teste não
+// fica obsoleto a cada bump de versão.
+const EXPECTED_VERSION = userScript.match(/VERSAO:\s*['"]([^'"]+)['"]/)?.[1];
+if (!EXPECTED_VERSION) {
+  throw new Error('Não encontrei CONFIG.VERSAO no bundle buildado');
+}
 
 const RESULTS = {
   passed: 0,
