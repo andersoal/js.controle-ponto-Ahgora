@@ -67,15 +67,25 @@ describe('buildMirrorSummary (caracterização)', () => {
         expect(resumo.yesterdayLastPunch).toBe('22:00');
     });
 
-    it('agrega saldoSemana só de dias fechados da mesma semana (hoje excluído)', () => {
+    it('saldoSemana soma a semana inteira, hoje incluso — igual ao saldoMes', () => {
         const hoje = new Date(2026, 6, 17); // sexta
         const dias = [
             makeDia(2026, 7, 16, ['13:00', '17:00', '18:00', '22:00'], hoje), // 480 → saldo 0
-            makeDia(2026, 7, 17, ['09:00', '12:00'], hoje)
+            makeDia(2026, 7, 17, ['09:00', '12:00'], hoje) // 180 → saldo -300
         ];
         const resumo = buildMirrorSummary(dias, hoje);
-        expect(resumo.saldoSemana).toBe(0);
+        expect(resumo.saldoSemana).toBe(-300);
         expect(resumo.diasRegistrados).toBe(2);
+    });
+
+    it('saldoSemanaSemHoje exclui o dia de hoje — usado na saída ideal p/ não ser circular', () => {
+        const hoje = new Date(2026, 6, 17); // sexta
+        const dias = [
+            makeDia(2026, 7, 16, ['13:00', '17:00', '18:00', '22:00'], hoje), // 480 → saldo 0
+            makeDia(2026, 7, 17, ['09:00', '12:00'], hoje) // 180 → saldo -300
+        ];
+        const resumo = buildMirrorSummary(dias, hoje);
+        expect(resumo.saldoSemanaSemHoje).toBe(0);
     });
 });
 

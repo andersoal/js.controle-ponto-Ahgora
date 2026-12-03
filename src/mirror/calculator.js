@@ -20,9 +20,15 @@ export function computePeriodAggregates(dias, hoje = new Date()) {
         (x) => x.data.getMonth() === hoje.getMonth() && !x.isFuture && x.isBusinessDay
     );
 
-    const saldoSemana = semana
+    // "SemHoje" alimenta o cálculo da saída ideal de hoje (milestones.h8 -
+    // saldoSemanaSemHoje): usar o total com hoje seria circular, já que o
+    // próprio saldo de hoje muda conforme o dia avança. `saldoSemana` (exibido
+    // na tela) soma tudo, igual ao mês, para bater com "Saldo mês" e com o
+    // "Banco total" assim que a jornada fecha.
+    const saldoSemanaSemHoje = semana
         .filter((x) => !x.isToday)
         .reduce((a, b) => a + saldoComTolerancia(b), 0);
+    const saldoSemana = semana.reduce((a, b) => a + saldoComTolerancia(b), 0);
     const totalSemana = semana.reduce((a, b) => a + b.trabalhado, 0);
     const saldoMes = mes.reduce((a, b) => a + saldoComTolerancia(b), 0);
     const totalMes = mes.reduce((a, b) => a + b.trabalhado, 0);
@@ -31,6 +37,7 @@ export function computePeriodAggregates(dias, hoje = new Date()) {
 
     return {
         saldoSemana,
+        saldoSemanaSemHoje,
         totalSemana,
         saldoMes,
         totalMes,

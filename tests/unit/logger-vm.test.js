@@ -80,6 +80,32 @@ describe('getLoggerVm (caracterização)', () => {
         expect(vm.yesterdayLastPunch).toBeNull();
     });
 
+    it('semana/mês/banco total acompanham o saldo do dia ao vivo, não o congelado na última publicação do Mirror', () => {
+        seedTruth({
+            ...STALE_TRUTH,
+            todayKey: formatDateKey(new Date()),
+            todayPunches: ['09:00', '12:00'], // trabalhado 180 → saldo -300 (ao vivo)
+            dayBalance: -1000, // congelado de uma publicação anterior do Mirror, já defasado
+            weekBalance: 2000,
+            monthBalance: 3000,
+            bankBalance: 5000,
+            bankSource: 'oficial'
+        });
+        const vm = getLoggerVm();
+        expect(vm.dayBalance).toBe(-300);
+        expect(vm.weekBalance).toBe(2700); // 2000 - (-1000) + (-300)
+        expect(vm.monthBalance).toBe(3700); // 3000 - (-1000) + (-300)
+        expect(vm.bankBalance).toBe(5000); // oficial não muda
+        expect(vm.bankBalancePreview).toBe(4700); // 5000 + (-300)
+    });
+
+    it('sem saldo oficial, não há prévia de banco total', () => {
+        seedTruth({ ...STALE_TRUTH, todayKey: formatDateKey(new Date()) });
+        const vm = getLoggerVm();
+        expect(vm.bankBalance).toBeNull();
+        expect(vm.bankBalancePreview).toBeNull();
+    });
+
     it('reconciliação com Mirror: batida local já presente no Mirror é removida do PUNCH_HISTORY', () => {
         const today = new Date();
         const todayKey = formatDateKey(today);

@@ -252,6 +252,16 @@ describe('LoggerRenderer', () => {
         const stored = JSON.parse(global.localStorage.getItem('ahgora_logger_alarm_v1'));
         expect(stored.enabled).toBe(false);
     });
+    it('Banco total mostra a prévia "previsto hoje" quando difere do oficial', () => {
+        const html = buildLoggerHtml(makeVm({ bankBalance: 2000, bankBalancePreview: 1700, bankSource: 'oficial' }));
+        expect(html).toContain('previsto hoje');
+    });
+
+    it('Banco total sem prévia (jornada ainda não mudou o saldo) não repete o mesmo número', () => {
+        const html = buildLoggerHtml(makeVm({ bankBalance: 2000, bankBalancePreview: 2000, bankSource: 'oficial' }));
+        expect(html).not.toContain('previsto hoje');
+    });
+
     it('Modo Zen enxuga o painel: sem Hoje, Histórico e Alarme', () => {
         global.localStorage.setItem('@ahgora-panel/config', JSON.stringify({ modoZen: true }));
         renderLoggerContainer(makeVm());

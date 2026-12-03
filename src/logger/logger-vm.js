@@ -69,6 +69,19 @@ export function getLoggerVm() {
         ? computeDayBalance(timeline.combinedPunches, sharedTruth.isBusinessDay !== false, nowMin(), dayBalanceOptions(sharedTruth))
         : { trabalhado: 0, saldo: 0 };
 
+    // Semana/mês publicados pelo Mirror já somam o saldo de hoje congelado no
+    // instante da publicação (ver buildSharedTruth) — troca esse pedaço pelo
+    // valor ao vivo acima, assim semana/mês também acompanham o relógio.
+    // shortcut: ignora o arredondamento de CONFIG.TOLERANCIA ao trocar o
+    // pedaço congelado pelo ao vivo — dentro da própria margem que a
+    // tolerância já trata como ruído; upgrade só se isso virar queixa real.
+    const liveWeekBalance = isTruthFresh
+        ? (sharedTruth.weekBalance || 0) - (sharedTruth.dayBalance || 0) + liveDayBalance.saldo
+        : 0;
+    const liveMonthBalance = isTruthFresh
+        ? (sharedTruth.monthBalance || 0) - (sharedTruth.dayBalance || 0) + liveDayBalance.saldo
+        : 0;
+
     const alarmConfig = getAlarmConfig();
     return {
         ...timeline,
@@ -78,10 +91,15 @@ export function getLoggerVm() {
         monthHistory,
         workedToday: liveDayBalance.trabalhado,
         dayBalance: liveDayBalance.saldo,
-        weekBalance: (isTruthFresh && sharedTruth?.weekBalance) || 0,
-        monthBalance: (isTruthFresh && sharedTruth?.monthBalance) || 0,
+        weekBalance: liveWeekBalance,
+        monthBalance: liveMonthBalance,
         // Banco total muda devagar: o último publicado vale mesmo de outro dia.
+        // bankBalancePreview soma o saldo ao vivo de hoje por cima do oficial
+        // (que só reflete o trabalho de hoje depois, no fechamento do dia).
         bankBalance: sharedTruth?.bankBalance ?? null,
+        bankBalancePreview: isTruthFresh && sharedTruth?.bankBalance != null
+            ? sharedTruth.bankBalance + liveDayBalance.saldo
+            : null,
         bankSource: sharedTruth?.bankSource || 'indisponivel',
         status: (isTruthFresh && sharedTruth?.status) || '',
         guidance: (isTruthFresh && sharedTruth?.guidance) || null,

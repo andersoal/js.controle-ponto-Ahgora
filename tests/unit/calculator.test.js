@@ -39,6 +39,20 @@ describe('Calculator', () => {
         });
     });
 
+    describe('computePeriodAggregates', () => {
+        it('saldoSemana soma a semana inteira (hoje incluso, igual ao saldoMes); saldoSemanaSemHoje exclui hoje', () => {
+            const hoje = new Date(2026, 6, 17); // sexta
+            const dias = [
+                day({ data: new Date(2026, 6, 16), dateKey: '2026-07-16', batidas: ['x'], saldo: 100 }),
+                day({ data: new Date(2026, 6, 17), dateKey: '2026-07-17', isToday: true, batidas: ['y'], saldo: 50, trabalhado: 50 })
+            ];
+            const aggregates = computePeriodAggregates(dias, hoje);
+            expect(aggregates.saldoSemana).toBe(150);
+            expect(aggregates.saldoSemanaSemHoje).toBe(100);
+            expect(aggregates.saldoMes).toBe(150);
+        });
+    });
+
     describe('computeExitMilestones', () => {
         it('1 batida às 08:00 → h6=14:00, h8=16:00, h10=18:00', () => {
             const ms = computeExitMilestones(['08:00'], 8 * 60);

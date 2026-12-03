@@ -200,7 +200,13 @@ export function buildLoggerHtml(vm, view = {}) {
         <div class="a-row infos"><span class="a-lbl">Saldo mês</span><span class="a-val ${(state.monthBalance || 0) >= 0 ? 'pos' : 'neg'}">${renderMinutes(state.monthBalance || 0)}</span></div>`;
     if (state.bankBalance !== null && state.bankBalance !== undefined) {
         const bankHint = state.bankSource === 'manual' ? 'informado + acumulado' : 'oficial Ahgora';
-        html += `<div class="a-row infos" title="Banco de horas total (inclui meses anteriores) — ${bankHint}"><span class="a-lbl">Banco total</span><span class="a-val ${state.bankBalance >= 0 ? 'pos' : 'neg'}">${renderMinutes(state.bankBalance)}<small class="a-cap">${bankHint}</small></span></div>`;
+        // Previsto = oficial + saldo de hoje ao vivo — o oficial do Ahgora só
+        // reflete o trabalho de hoje depois (fechamento do dia/próxima sincronia).
+        const preview = state.bankBalancePreview;
+        const previewHtml = preview !== null && preview !== undefined && preview !== state.bankBalance
+            ? ` · previsto hoje ${renderMinutes(preview)}`
+            : '';
+        html += `<div class="a-row infos" title="Banco de horas total (inclui meses anteriores) — ${bankHint}"><span class="a-lbl">Banco total</span><span class="a-val ${state.bankBalance >= 0 ? 'pos' : 'neg'}">${renderMinutes(state.bankBalance)}<small class="a-cap">${bankHint}${previewHtml}</small></span></div>`;
     }
 
     html += buildBankGoalHtml(readBankPlanSnapshot(), view.mirrorUrl || buildMirrorUrl(), view.planMinutes, view.bankTodayExit);

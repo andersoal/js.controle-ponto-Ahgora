@@ -1198,7 +1198,8 @@
     const mes = dias.filter(
       (x) => x.data.getMonth() === hoje.getMonth() && !x.isFuture && x.isBusinessDay
     );
-    const saldoSemana = semana.filter((x) => !x.isToday).reduce((a, b) => a + saldoComTolerancia(b), 0);
+    const saldoSemanaSemHoje = semana.filter((x) => !x.isToday).reduce((a, b) => a + saldoComTolerancia(b), 0);
+    const saldoSemana = semana.reduce((a, b) => a + saldoComTolerancia(b), 0);
     const totalSemana = semana.reduce((a, b) => a + b.trabalhado, 0);
     const saldoMes = mes.reduce((a, b) => a + saldoComTolerancia(b), 0);
     const totalMes = mes.reduce((a, b) => a + b.trabalhado, 0);
@@ -1206,6 +1207,7 @@
     const diasRegistrados = dias.filter((x) => x.batidas.length > 0 && !x.isFuture).length;
     return {
       saldoSemana,
+      saldoSemanaSemHoje,
       totalSemana,
       saldoMes,
       totalMes,
@@ -2207,7 +2209,7 @@
     const bancoHoras = extrairBancoHoras();
     const jornada = effectivePunches(hojeDia);
     hojeDia.batidasJornada = jornada;
-    const guidance = buildPunchGuidance(jornada, aggregates.saldoSemana);
+    const guidance = buildPunchGuidance(jornada, aggregates.saldoSemanaSemHoje);
     const milestones = computeExitMilestones(jornada, agora);
     const retorno = computeReturnWindow(jornada);
     const alerta = computeDailyAlert(hojeDia);
@@ -2255,7 +2257,7 @@
       monthlySundayRestWarning,
       abonoNotice,
       monthlyAbsenceWarning,
-      saidaIdeal: milestones.h8 !== null ? milestones.h8 - aggregates.saldoSemana : null
+      saidaIdeal: milestones.h8 !== null ? milestones.h8 - aggregates.saldoSemanaSemHoje : null
     };
   }
 
@@ -4894,7 +4896,7 @@
       batidas: resumo.hoje.batidasJornada || resumo.hoje.batidas,
       restStartToday: resumo.restStartToday || null,
       planMinutes: plan.minutes,
-      saldoSemana: resumo.saldoSemana,
+      saldoSemana: resumo.saldoSemanaSemHoje,
       yesterdayLastPunch: resumo.yesterdayLastPunch || null
     });
     const weekPlan = buildWeekPlan({ dias: resumo.dias, planMinutes: plan.minutes });
@@ -5385,6 +5387,8 @@
     }
     const isTruthFresh = sharedTruth?.todayKey === bounds.todayKey;
     const liveDayBalance = isTruthFresh ? computeDayBalance(timeline.combinedPunches, sharedTruth.isBusinessDay !== false, nowMin(), dayBalanceOptions(sharedTruth)) : { trabalhado: 0, saldo: 0 };
+    const liveWeekBalance = isTruthFresh ? (sharedTruth.weekBalance || 0) - (sharedTruth.dayBalance || 0) + liveDayBalance.saldo : 0;
+    const liveMonthBalance = isTruthFresh ? (sharedTruth.monthBalance || 0) - (sharedTruth.dayBalance || 0) + liveDayBalance.saldo : 0;
     const alarmConfig = getAlarmConfig();
     return {
       ...timeline,
@@ -5394,10 +5398,13 @@
       monthHistory,
       workedToday: liveDayBalance.trabalhado,
       dayBalance: liveDayBalance.saldo,
-      weekBalance: isTruthFresh && sharedTruth?.weekBalance || 0,
-      monthBalance: isTruthFresh && sharedTruth?.monthBalance || 0,
+      weekBalance: liveWeekBalance,
+      monthBalance: liveMonthBalance,
       // Banco total muda devagar: o último publicado vale mesmo de outro dia.
+      // bankBalancePreview soma o saldo ao vivo de hoje por cima do oficial
+      // (que só reflete o trabalho de hoje depois, no fechamento do dia).
       bankBalance: sharedTruth?.bankBalance ?? null,
+      bankBalancePreview: isTruthFresh && sharedTruth?.bankBalance != null ? sharedTruth.bankBalance + liveDayBalance.saldo : null,
       bankSource: sharedTruth?.bankSource || "indisponivel",
       status: isTruthFresh && sharedTruth?.status || "",
       guidance: isTruthFresh && sharedTruth?.guidance || null,
@@ -5668,7 +5675,9 @@
         <div class="a-row infos"><span class="a-lbl">Saldo m\xEAs</span><span class="a-val ${(state.monthBalance || 0) >= 0 ? "pos" : "neg"}">${renderMinutes(state.monthBalance || 0)}</span></div>`;
     if (state.bankBalance !== null && state.bankBalance !== void 0) {
       const bankHint = state.bankSource === "manual" ? "informado + acumulado" : "oficial Ahgora";
-      html += `<div class="a-row infos" title="Banco de horas total (inclui meses anteriores) \u2014 ${bankHint}"><span class="a-lbl">Banco total</span><span class="a-val ${state.bankBalance >= 0 ? "pos" : "neg"}">${renderMinutes(state.bankBalance)}<small class="a-cap">${bankHint}</small></span></div>`;
+      const preview = state.bankBalancePreview;
+      const previewHtml = preview !== null && preview !== void 0 && preview !== state.bankBalance ? ` \xB7 previsto hoje ${renderMinutes(preview)}` : "";
+      html += `<div class="a-row infos" title="Banco de horas total (inclui meses anteriores) \u2014 ${bankHint}"><span class="a-lbl">Banco total</span><span class="a-val ${state.bankBalance >= 0 ? "pos" : "neg"}">${renderMinutes(state.bankBalance)}<small class="a-cap">${bankHint}${previewHtml}</small></span></div>`;
     }
     html += buildBankGoalHtml(readBankPlanSnapshot(), view.mirrorUrl || buildMirrorUrl(), view.planMinutes, view.bankTodayExit);
     html += buildHistoryHtml(state.monthHistory);

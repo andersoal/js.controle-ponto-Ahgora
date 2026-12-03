@@ -260,7 +260,7 @@ export function renderMirrorPanel(resumo) {
         batidas: resumo.hoje.batidasJornada || resumo.hoje.batidas,
         restStartToday: resumo.restStartToday || null,
         planMinutes: plan.minutes,
-        saldoSemana: resumo.saldoSemana,
+        saldoSemana: resumo.saldoSemanaSemHoje,
         yesterdayLastPunch: resumo.yesterdayLastPunch || null
     });
     const weekPlan = buildWeekPlan({ dias: resumo.dias, planMinutes: plan.minutes });

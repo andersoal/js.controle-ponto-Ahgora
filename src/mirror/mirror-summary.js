@@ -65,7 +65,7 @@ export function buildMirrorSummary(dias, hoje, { yesterdayLastPunchFallback = nu
     // Jornada de hoje sem a batida que fechou o turno de ontem (virada de dia).
     const jornada = effectivePunches(hojeDia);
     hojeDia.batidasJornada = jornada;
-    const guidance = buildPunchGuidance(jornada, aggregates.saldoSemana);
+    const guidance = buildPunchGuidance(jornada, aggregates.saldoSemanaSemHoje);
     const milestones = computeExitMilestones(jornada, agora);
     const retorno = computeReturnWindow(jornada);
     const alerta = computeDailyAlert(hojeDia);
@@ -123,6 +123,6 @@ export function buildMirrorSummary(dias, hoje, { yesterdayLastPunchFallback = nu
         monthlySundayRestWarning,
         abonoNotice,
         monthlyAbsenceWarning,
-        saidaIdeal: milestones.h8 !== null ? milestones.h8 - aggregates.saldoSemana : null
+        saidaIdeal: milestones.h8 !== null ? milestones.h8 - aggregates.saldoSemanaSemHoje : null
     };
 }
